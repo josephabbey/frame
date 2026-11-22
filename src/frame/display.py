@@ -29,7 +29,7 @@ def display():
     while True:
       layout = await build_layout()
       output.set_image(await render(layout, width=output.width, height=output.height))
-      output.show(busy_wait=False)
+      await asyncio.to_thread(output.show, busy_wait=False)
       await asyncio.sleep(TODO_PERIOD)
 
   LOOP.create_task(FLOW_CLIENT.run_forever())
