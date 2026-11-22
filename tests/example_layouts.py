@@ -13,6 +13,7 @@ The source photo can be any Pillow-supported image. Output PNGs are written to
 """
 
 import argparse
+import asyncio
 from pathlib import Path
 
 from material_color_utilities import Variant, theme_from_image
@@ -381,12 +382,12 @@ def readable_photos() -> list[Path]:
       with PILImage.open(path) as image:
         image.verify()
       photos.append(path)
-    except OSError, ValueError:
+    except (OSError, ValueError):
       continue
   return photos
 
 
-def main() -> None:
+async def main() -> None:
   available = readable_photos()
   by_name = {path.name: path for path in available}
   parser = argparse.ArgumentParser(description=__doc__)
@@ -434,11 +435,11 @@ def main() -> None:
     ordered_photos = photos[photo_index:] + photos[:photo_index]
     scheme = scheme_for(lead_photo)
     for layout_name in args.layouts:
-      image = render(EXAMPLES[layout_name](ordered_photos, scheme), WIDTH, HEIGHT)
+      image = await render(EXAMPLES[layout_name](ordered_photos, scheme), WIDTH, HEIGHT)
       path = args.output / f"{layout_name}--{lead_photo.stem}.png"
       image.save(path)
       print(f"Wrote {path}")
 
 
 if __name__ == "__main__":
-  main()
+  asyncio.run(main())

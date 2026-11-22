@@ -6,6 +6,7 @@ readme = "README.md"
 authors = [{ name = "Joseph Abbey", email = "me@josephabbey.dev" }]
 requires-python = ">=3.14"
 dependencies = [
+  "aiofiles>=24.1.0",
   "dacite>=1.9.2",
   "httpx>=0.28.1",
   "httpx-file>=0.2.0",

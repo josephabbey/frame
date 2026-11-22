@@ -27,14 +27,11 @@ class GoogleClient(AuthorizedWebClient):
     params: Mapping[str, str] | None = None,
     json: Mapping[str, Any] | None = None,
   ) -> Mapping[str, Any]:
+    base_headers = self.authorization_headers()
     return await super().request_json(
       method,
       url,
-      headers=(
-        {**self.authorization_headers(), **headers}
-        if headers
-        else self.authorization_headers()
-      ),
+      headers={**base_headers, **(headers or {})},
       params=params,
       json=json,
     )
@@ -49,14 +46,11 @@ class GoogleClient(AuthorizedWebClient):
     json: Mapping[str, Any] | None = None,
     content: bytes | None = None,
   ) -> bytes:
+    base_headers = self.authorization_headers()
     return await super().request(
       method,
       url,
-      headers=(
-        {**self.authorization_headers(), **headers}
-        if headers
-        else self.authorization_headers()
-      ),
+      headers={**base_headers, **(headers or {})},
       params=params,
       json=json,
       content=content,

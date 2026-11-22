@@ -4,9 +4,11 @@ from collections.abc import Callable, Mapping
 from dataclasses import MISSING, asdict, dataclass, field, fields
 from typing import Any
 
+import aiofiles
 from dacite import from_dict
 
 from frame.flow.client import FLOW_CLIENT
+from frame.loop import LOOP
 from frame.store import SETTINGS_PATH
 from frame.utils import pickle
 
@@ -51,7 +53,7 @@ class Settings:
     ret = {
       f.name: {
         "name": (f.name).replace("_", " ").title(),
-        "type": f.type.__name__,
+        "type": getattr(f.type, "__name__", str(f.type)),
         "default": f.default if f.default is not MISSING else None,
       }
       for f in fields(cls)
@@ -59,7 +61,7 @@ class Settings:
     ret.pop("_listeners")
     return ret
 
-  def details(self) -> dict[str, dict]:
+  def details(self) -> dict[str, dict[str, Any]]:
     return {
       key: {
         **details,
@@ -107,7 +109,15 @@ class Settings:
     if post_init:
       logger.info(f"Updated setting {key} on {self.name()}")
       self._notify()
-      self.store()
+      if LOOP.is_running():
+        LOOP.create_task(self.astore())
+      else:
+        self.store()
+
+  async def astore(self) -> None:
+    """Persist without blocking the event loop."""
+    async with aiofiles.open(self.path(), "wb") as f:
+      await f.write(pickle.dumps(self))
 
   def add_listener(self, callback: Callable[[Any], None]) -> Callable[[], None]:
     """Register a callback for settings updates. Returns an unregister function."""
@@ -144,8 +154,17 @@ FLOW_CLIENT.register_request(
 )
 
 
-def component_set(message: Mapping):
-  registry.get(message.get("component")).set(message.get("key"), message.get("value"))
+def component_set(message: Mapping) -> dict[str, Any]:
+  component = registry.get(message.get("component"))
+  if component is None:
+    logger.warning("Unknown settings component: %r", message.get("component"))
+    return {}
+  key = message.get("key")
+  if not isinstance(key, str):
+    logger.warning("Invalid settings key: %r", key)
+    return {}
+  component.set(key, message.get("value"))
+  return {}
 
 
 FLOW_CLIENT.register_request(

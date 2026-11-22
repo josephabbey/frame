@@ -6,8 +6,8 @@ their phone and provision the frame via Bluetooth.
 """
 
 import logging
-import subprocess
 
+import aiofiles
 from material_color_utilities import DynamicScheme
 
 from frame.flow.client import FLOW_CLIENT
@@ -39,14 +39,14 @@ logger = logging.getLogger(__name__)
 IFACE = "wlan0"
 
 
-def wifi_connected() -> bool:
+async def wifi_connected() -> bool:
   """Return True if wlan0 has an active WPA association."""
   try:
-    with open("/sys/class/net/wlan0/operstate", "r") as f:
-      return f.read() == "up\n"
-  except:
-    logger.exception("Found exception")
-    return True  # Can't check → assume connected to avoid false positives
+    async with aiofiles.open("/sys/class/net/wlan0/operstate", "r") as f:
+      return await f.read() == "up\n"
+  except OSError:
+    logger.exception("Could not read Wi-Fi state")
+    return True
 
 
 def wifi_layout(

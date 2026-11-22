@@ -6,7 +6,6 @@ from material_color_utilities import DynamicScheme, theme_from_color
 
 from frame.data import Photo
 from frame.google import GOOGLE_PHOTOS_API
-from frame.local import LOCAL_PHOTOS_API
 from frame.ui import Element, PaddingSides
 
 from .photos import full_bleed, gallery_triptych
@@ -47,7 +46,7 @@ class LAYOUTS(Enum):
 
 
 async def build_layout() -> Element:
-  if not wifi_connected():
+  if not await wifi_connected():
     layout = wifi_layout(default_scheme)
     return PaddingSides(
       child=layout,

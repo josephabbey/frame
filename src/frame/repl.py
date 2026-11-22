@@ -10,18 +10,16 @@ def repl():
     format="%(asctime)s - %(name)-20s - %(levelname)-8s - %(message)s",
   )
 
-  logger = logging.getLogger(__name__)
   logging.getLogger("frame").setLevel(logging.WARNING)
   logging.getLogger("frame").addHandler(SocketHandler("127.0.0.1", 19996))
 
+  from frame.flow import FLOW_CLIENT
+
   from .loop import LOOP
 
-  class FrameLoopPolicy(asyncio.DefaultEventLoopPolicy):
-    def new_event_loop(self):
-      return LOOP
+  asyncio.set_event_loop(LOOP)
 
-  # Tell asyncio to use your existing LOOP instance
-  asyncio.set_event_loop_policy(FrameLoopPolicy())
+  LOOP.create_task(FLOW_CLIENT.run_forever())
 
   # Launch Python's built-in asyncio REPL
   runpy.run_module("asyncio", run_name="__main__")

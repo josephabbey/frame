@@ -1,5 +1,6 @@
 """Google Tasks implementation of :class:`frame.data.TasksAPI`."""
 
+import asyncio
 from collections.abc import Sequence
 from datetime import datetime
 
@@ -32,14 +33,13 @@ class GoogleTasksAPI(TasksAPI):
     include_completed: bool = False,
   ) -> Sequence[Task]:
     ids = list_ids or tuple(item.id for item in await self.list_task_lists())
-    tasks: list[Task] = []
-    for list_id in ids:
+    async def fetch(list_id: str) -> tuple[Task, ...]:
       payload = await GOOGLE_CLIENT.request_json(
         "GET",
         f"{BASE_URL}/lists/{list_id}/tasks",
         params={"showCompleted": str(include_completed).lower()},
       )
-      tasks.extend(
+      return tuple(
         Task(
           id=str(item["id"]),
           list_id=list_id,
@@ -55,6 +55,10 @@ class GoogleTasksAPI(TasksAPI):
         )
         for item in payload.get("items", [])
       )
+
+    tasks: list[Task] = []
+    for fetched in await asyncio.gather(*(fetch(list_id) for list_id in ids)):
+      tasks.extend(fetched)
     return tuple(tasks)
 
 

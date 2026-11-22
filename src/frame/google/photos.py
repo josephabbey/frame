@@ -57,33 +57,41 @@ class GooglePhotosAPI(PhotosAPI):
     if not picked_photos:
       return album_id, 0
 
+    async def upload_one(item: Mapping[str, Any]) -> tuple[str, str]:
+      media_file = item.get("mediaFile") or {}
+      mime_type = str(media_file.get("mimeType", "image/jpeg"))
+      base_url = media_file.get("baseUrl")
+      if not base_url:
+        raise RuntimeError(f"Picked photo {item.get('id')} has no media URL")
+      data = await GOOGLE_CLIENT.request("GET", f"{base_url}=d", headers=auth_headers)
+      upload_token = await GOOGLE_CLIENT.request(
+        "POST",
+        f"{BASE_URL}/uploads",
+        headers={
+          **auth_headers,
+          "Content-Type": "application/octet-stream",
+          "X-Goog-Upload-Content-Type": mime_type,
+          "X-Goog-Upload-Protocol": "raw",
+        },
+        content=data,
+      )
+      filename = str(media_file.get("filename") or f"{item.get('id', 'photo')}.jpg")
+      return upload_token.decode("utf-8").strip(), filename
+
     async with self._write_lock:
       if album_id is None:
         album_id = await self.create_album(album_title)
 
-      upload_tokens: list[tuple[str, str]] = []
       auth_headers = GOOGLE_CLIENT.authorization_headers()
-      for item in picked_photos:
-        media_file = item.get("mediaFile") or {}
-        mime_type = str(media_file.get("mimeType", "image/jpeg"))
-        base_url = media_file.get("baseUrl")
-        if not base_url:
-          raise RuntimeError(f"Picked photo {item.get('id')} has no media URL")
+      sem = asyncio.Semaphore(8)
 
-        data = await GOOGLE_CLIENT.request("GET", f"{base_url}=d", headers=auth_headers)
-        upload_token = await GOOGLE_CLIENT.request(
-          "POST",
-          f"{BASE_URL}/uploads",
-          headers={
-            **auth_headers,
-            "Content-Type": "application/octet-stream",
-            "X-Goog-Upload-Content-Type": mime_type,
-            "X-Goog-Upload-Protocol": "raw",
-          },
-          content=data,
-        )
-        filename = str(media_file.get("filename") or f"{item.get('id', 'photo')}.jpg")
-        upload_tokens.append((upload_token.decode("utf-8").strip(), filename))
+      async def bounded(item: Mapping[str, Any]) -> tuple[str, str]:
+        async with sem:
+          return await upload_one(item)
+
+      # Fetch and upload each picked photo concurrently; the batch create below
+      # depends on every upload token, so it stays sequential.
+      upload_tokens = await asyncio.gather(*(bounded(item) for item in picked_photos))
 
       created_count = 0
       for start in range(0, len(upload_tokens), 50):
@@ -202,22 +210,24 @@ GOOGLE_PHOTOS_API = GooglePhotosAPI()
 
 
 async def _albums_get(_):
+  albums = await GOOGLE_PHOTOS_API.list_albums()
+
+  async def cover_url(album: PhotoAlbum) -> str | None:
+    if album.cover_photo_id is None:
+      return None
+    cover_photo = await GOOGLE_PHOTOS_API.get_photo(album.cover_photo_id)
+    return cover_photo.thumbnail_url or cover_photo.source_url
+
+  cover_urls = await asyncio.gather(*(cover_url(album) for album in albums))
   return {
     "albums": [
       {
         "id": album.id,
         "title": album.title,
         "cover_photo_id": album.cover_photo_id,
-        "cover_photo_url": None
-        if album.cover_photo_id is None
-        else (
-          (
-            cover_photo := await GOOGLE_PHOTOS_API.get_photo(album.cover_photo_id)
-          ).thumbnail_url
-          or cover_photo.source_url
-        ),
+        "cover_photo_url": cover_url,
       }
-      for album in await GOOGLE_PHOTOS_API.list_albums()
+      for album, cover_url in zip(albums, cover_urls, strict=True)
     ]
   }
 

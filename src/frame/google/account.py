@@ -50,7 +50,11 @@ class GoogleAccountAPI(AccountAPI):
     return url
 
   async def on_authorization_code(self, msg: Mapping):
-    await self.exchange_code(code=msg.get("code"))
+    code = msg.get("code")
+    if not isinstance(code, str):
+      logger.warning("google.account.authorization_code missing code")
+      return
+    await self.exchange_code(code=code)
 
   async def exchange_code(self, code: str):
     from .store import GOOGLE_STORE
@@ -71,9 +75,13 @@ class GoogleAccountAPI(AccountAPI):
       },
     )
 
+    data = res.get("data") if isinstance(res, Mapping) else None
+    if not isinstance(data, Mapping):
+      raise TypeError(f"Invalid Google token response: {res!r}")
+
     GOOGLE_STORE.token = from_dict(
       OAuthToken,
-      res.get("data"),
+      data,
       Config(
         type_hooks={
           set[str]: lambda s: set(s.split(" ")),
@@ -89,6 +97,8 @@ class GoogleAccountAPI(AccountAPI):
   async def refresh_token(self) -> OAuthToken:
     from .store import GOOGLE_STORE
 
+    if GOOGLE_STORE.token is None:
+      raise RuntimeError("No Google token to refresh")
     logger.info("Refreshing Google access token")
     res = await FLOW_CLIENT.send_json_request(
       {
@@ -103,9 +113,12 @@ class GoogleAccountAPI(AccountAPI):
         },
       }
     )
+    data = res.get("data") if isinstance(res, Mapping) else None
+    if not isinstance(data, Mapping):
+      raise TypeError(f"Invalid Google refresh response: {res!r}")
     token = from_dict(
       OAuthToken,
-      res.get("data"),
+      data,
       Config(
         type_hooks={
           datetime: lambda v: (
@@ -125,13 +138,19 @@ class GoogleAccountAPI(AccountAPI):
   async def run_forever(self):
     from .store import GOOGLE_STORE
 
-    if GOOGLE_STORE.token:
-      while True:
-        token = await self.refresh_token()
-        if token.expires_at:
-          await asyncio.sleep((token.expires_at - datetime.now()).seconds - 300)
-    else:
+    if not GOOGLE_STORE.token:
       logger.info("No Google token found, ending loop")
+      return
+    while True:
+      token = await self.refresh_token()
+      if token.expires_at is None:
+        logger.info("Google token has no expiry; retrying in an hour")
+        await asyncio.sleep(3600)
+        continue
+      expires_at = token.expires_at
+      now = datetime.now(expires_at.tzinfo) if expires_at.tzinfo else datetime.now()
+      seconds = max(0.0, (expires_at - now).total_seconds() - 300)
+      await asyncio.sleep(seconds)
 
   async def get_account(self) -> Account:
     payload = await GOOGLE_CLIENT.request_json(

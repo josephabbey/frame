@@ -61,6 +61,7 @@ name = "frame"
 version = "0.1.0"
 source = { editable = "." }
 dependencies = [
+    { name = "aiofiles" },
     { name = "dacite" },
     { name = "httpx" },
     { name = "httpx-file" },
@@ -81,6 +82,7 @@ dev = [
 
 [package.metadata]
 requires-dist = [
+    { name = "aiofiles", specifier = ">=24.1.0" },
     { name = "dacite", specifier = ">=1.9.2" },
     { name = "httpx", specifier = ">=0.28.1" },
     { name = "httpx-file", specifier = ">=0.2.0" },

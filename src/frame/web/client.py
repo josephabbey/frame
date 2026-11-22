@@ -10,7 +10,12 @@ from httpx_file import FileTransport
 logger = logging.getLogger(__name__)
 
 
-_client = httpx.AsyncClient(timeout=30, mounts={"file://": FileTransport()})
+_client: httpx.AsyncClient = httpx.AsyncClient(timeout=30, mounts={"file://": FileTransport()})
+
+
+async def aclose() -> None:
+  """Close the shared HTTP client (call on app shutdown)."""
+  await _client.aclose()
 
 
 @dataclass(slots=True, kw_only=True)

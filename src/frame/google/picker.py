@@ -189,7 +189,7 @@ class GooglePhotosPickerSessions:
   async def delete(self, session_id: str) -> None:
     try:
       await GOOGLE_CLIENT.request_json("DELETE", f"{BASE_URL}/sessions/{session_id}")
-    except Exception:
+    except (RuntimeError, TimeoutError):
       logger.warning("Could not delete Google Photos Picker session %s", session_id)
 
 

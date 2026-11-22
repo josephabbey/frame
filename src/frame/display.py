@@ -4,6 +4,8 @@ from logging.handlers import SocketHandler
 
 from inky import Inky_Impressions_7
 
+from frame.flow import FLOW_CLIENT
+
 
 def display():
   logging.basicConfig(
@@ -11,7 +13,6 @@ def display():
     format="%(asctime)s - %(name)-20s - %(levelname)-8s - %(message)s",
   )
 
-  logger = logging.getLogger(__name__)
   logging.getLogger("frame").setLevel(logging.DEBUG)
   logging.getLogger("frame").addHandler(SocketHandler("10.100.100.1", 19996))
 
@@ -31,5 +32,6 @@ def display():
       output.show(busy_wait=False)
       await asyncio.sleep(TODO_PERIOD)
 
+  LOOP.create_task(FLOW_CLIENT.run_forever())
   LOOP.create_task(refresh_loop())
   LOOP.run_forever()

@@ -1,5 +1,6 @@
 """Google Calendar implementation of :class:`frame.data.CalendarAPI`."""
 
+import asyncio
 from collections.abc import Mapping, Sequence
 from datetime import UTC, datetime
 from typing import Any
@@ -47,8 +48,7 @@ class GoogleCalendarAPI(CalendarAPI):
     calendar_ids: Sequence[str] | None = None,
   ) -> Sequence[CalendarEvent]:
     ids = calendar_ids or ("primary",)
-    events: list[CalendarEvent] = []
-    for calendar_id in ids:
+    async def fetch(calendar_id: str) -> tuple[CalendarEvent, ...]:
       payload = await GOOGLE_CLIENT.request_json(
         "GET",
         f"{BASE_URL}/calendars/{calendar_id}/events",
@@ -59,11 +59,15 @@ class GoogleCalendarAPI(CalendarAPI):
           "orderBy": "startTime",
         },
       )
-      events.extend(
+      return tuple(
         self._event_from_payload(item, calendar_id)
         for item in payload.get("items", [])
-        if item.get("status") != "cancelled"
+        if isinstance(item, Mapping) and item.get("status") != "cancelled"
       )
+
+    events: list[CalendarEvent] = []
+    for fetched in await asyncio.gather(*(fetch(calendar_id) for calendar_id in ids)):
+      events.extend(fetched)
     return tuple(events)
 
   @staticmethod
