@@ -100,9 +100,7 @@ class AuthorizedWebClient(WebClient):
     params: Mapping[str, str] | None = None,
     json: Mapping[str, Any] | None = None,
   ) -> Mapping[str, Any]:
-    logger.debug("Waiting for authorization")
     await self.authorized.wait()
-    logger.debug("Authorized")
     return await super().request_json(
       method=method,
       url=url,
@@ -121,9 +119,7 @@ class AuthorizedWebClient(WebClient):
     json: Mapping[str, Any] | None = None,
     content: bytes | None = None,
   ) -> bytes:
-    logger.debug("Waiting for authorization")
     await self.authorized.wait()
-    logger.debug("Authorized")
     return await super().request(
       method=method,
       url=url,

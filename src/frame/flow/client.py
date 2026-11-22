@@ -1,9 +1,10 @@
 import asyncio
 import json
 import logging
+import os
 import random
 from collections.abc import Callable, Coroutine, Mapping
-from typing import Any
+from typing import Any, cast
 
 import websockets
 from websockets.asyncio.client import ClientConnection
@@ -15,8 +16,13 @@ from .store import FLOW_STORE
 
 logger = logging.getLogger(__name__)
 
-FLOW_DOMAIN = "localhost:3000"
-FLOW_SECURE = False
+FLOW_DOMAIN = (
+  (cast(str, os.environ.get("FRAME_FLOW_DOMAIN")))
+  if ("FRAME_FLOW_DOMAIN" in os.environ)
+  else "localhost:3000"
+)
+
+FLOW_SECURE = os.environ.get("FRAME_FLOW_SECURE") == "1"
 
 RECONNECT_DELAY = 2.0  # seconds
 MAX_RECONNECT_DELAY = 60.0  # seconds

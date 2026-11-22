@@ -27,9 +27,6 @@ def to_title_case(text: str) -> str:
   ).title()
 
 
-SETTINGS_PATH.mkdir(parents=True, exist_ok=True)
-
-
 @dataclass(slots=True)
 class Settings:
   _listeners: list[Callable[[Settings], None]] = field(default_factory=list)

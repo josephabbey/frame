@@ -1,17 +1,19 @@
 import asyncio
 import logging
+from logging.handlers import SocketHandler
 
 from inky import Inky_Impressions_7
 
 
 def display():
-
   logging.basicConfig(
     level=logging.INFO,
     format="%(asctime)s - %(name)-20s - %(levelname)-8s - %(message)s",
   )
 
   logger = logging.getLogger(__name__)
+  logging.getLogger("frame").setLevel(logging.DEBUG)
+  logging.getLogger("frame").addHandler(SocketHandler("10.100.100.1", 19996))
 
   from .layout import build_layout
   from .loop import LOOP
@@ -25,7 +27,7 @@ def display():
     output.set_border(output.WHITE)
     while True:
       layout = await build_layout()
-      output.set_image(render(layout, width=output.width, height=output.height))
+      output.set_image(await render(layout, width=output.width, height=output.height))
       output.show(busy_wait=False)
       await asyncio.sleep(TODO_PERIOD)
 

@@ -19,6 +19,8 @@ SETTINGS_PATH = (
   else Path.home() / ".config/frame"
 )
 
+SETTINGS_PATH.mkdir(parents=True, exist_ok=True)
+
 registry: list[Store] = []
 
 

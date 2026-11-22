@@ -11,6 +11,7 @@ from frame.ui import Element, PaddingSides
 
 from .photos import full_bleed, gallery_triptych
 from .settings import LAYOUT_SETTINGS
+from .wifi import wifi_connected, wifi_layout
 
 default_scheme = theme_from_color(source="#FFC0CB").schemes.light
 
@@ -46,6 +47,17 @@ class LAYOUTS(Enum):
 
 
 async def build_layout() -> Element:
+  if not wifi_connected():
+    layout = wifi_layout(default_scheme)
+    return PaddingSides(
+      child=layout,
+      scheme=default_scheme,
+      inset_left=LAYOUT_SETTINGS.inset_left,
+      inset_top=LAYOUT_SETTINGS.inset_top,
+      inset_right=LAYOUT_SETTINGS.inset_right,
+      inset_bottom=LAYOUT_SETTINGS.inset_bottom,
+    )
+
   considered_layouts = [LAYOUTS.FULL_BLEED, LAYOUTS.GALLERY_TRIPTYCH]
   layout = choice(considered_layouts)
   return PaddingSides(
