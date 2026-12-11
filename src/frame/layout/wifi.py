@@ -11,6 +11,7 @@ import aiofiles
 from material_color_utilities import DynamicScheme
 
 from frame.flow.client import FLOW_CLIENT
+from frame.flow.store import FLOW_STORE
 from frame.ui import (
   ON_SECONDARY_CONTAINER,
   PRIMARY,
@@ -156,4 +157,4 @@ def _pair_url() -> str:
   base = FLOW_CLIENT.pairing_url
   # Strip the per-device key — the /pair page doesn't need it
   origin = base.split("/?")[0] if "/?" in base else base.rstrip("/")
-  return f"{origin}/pair"
+  return f"{origin}/pair?key={FLOW_STORE.key}"

@@ -8,6 +8,7 @@ from frame.data import Photo
 from frame.google import GOOGLE_PHOTOS_API
 from frame.ui import Element, PaddingSides
 
+from .flow import flow_layout, phone_has_connected
 from .photos import full_bleed, gallery_triptych
 from .settings import LAYOUT_SETTINGS
 from .wifi import wifi_connected, wifi_layout
@@ -48,6 +49,17 @@ class LAYOUTS(Enum):
 async def build_layout() -> Element:
   if not await wifi_connected():
     layout = wifi_layout(default_scheme)
+    return PaddingSides(
+      child=layout,
+      scheme=default_scheme,
+      inset_left=LAYOUT_SETTINGS.inset_left,
+      inset_top=LAYOUT_SETTINGS.inset_top,
+      inset_right=LAYOUT_SETTINGS.inset_right,
+      inset_bottom=LAYOUT_SETTINGS.inset_bottom,
+    )
+
+  if not await phone_has_connected():
+    layout = flow_layout(default_scheme)
     return PaddingSides(
       child=layout,
       scheme=default_scheme,

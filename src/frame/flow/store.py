@@ -15,5 +15,7 @@ class FlowStore(Store):
 
   key: str = field(default_factory=_generate_frame_key)
 
+  phone_has_connected: bool = False
+
 
 FLOW_STORE = FlowStore.load()

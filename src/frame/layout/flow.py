@@ -1,4 +1,4 @@
-"""Pairing layout displaying the setup QR code for Frame Flow."""
+import logging
 
 from material_color_utilities import DynamicScheme
 
@@ -25,18 +25,18 @@ from frame.ui import (
   TypographyRole,
 )
 
+logger = logging.getLogger(__name__)
 
-def pairing_layout(
+
+async def phone_has_connected() -> bool:
+  return FLOW_STORE.phone_has_connected
+
+
+def flow_layout(
   scheme: DynamicScheme,
-  *,
-  status_text: str = "Ready to connect",
 ) -> Element:
-  """Build a Material 3 pairing layout displaying the flow setup QR code."""
 
   pairing_url = FLOW_CLIENT.pairing_url
-  key = FLOW_STORE.key
-
-  key_display = f"...{key[-32:]}" if len(key) >= 12 else key
 
   return Row(
     scheme=scheme,
@@ -82,21 +82,7 @@ def pairing_layout(
                     role=TypographyRole.TITLE_SMALL,
                     emphasized=True,
                   ),
-                  Spacer(scheme=scheme, flex_weight=1),
-                  Text(
-                    scheme=scheme,
-                    text=status_text,
-                    role=TypographyRole.LABEL_SMALL,
-                    fgcolor=PRIMARY,
-                  ),
                 ],
-              ),
-              Text(
-                scheme=scheme,
-                text=f"Key: {key_display}",
-                role=TypographyRole.BODY_SMALL,
-                font="Roboto Mono",
-                tabular_numbers=True,
               ),
             ],
           ),

@@ -4,6 +4,7 @@ import logging
 import os
 import random
 from collections.abc import Callable, Coroutine, Mapping
+from pathlib import Path
 from typing import Any, cast
 
 import websockets
@@ -37,6 +38,9 @@ FlowRequestListener = Callable[
 ]
 
 
+IMPROV_BLE_CALLBACK_URL_FILE = Path.home() / ".callback-url"
+
+
 class FlowClient:
   phone_connected: asyncio.Event
   flow_connected: asyncio.Event
@@ -57,6 +61,12 @@ class FlowClient:
 
     logger.debug(f"Pairing URL: {FLOW_STORE.key}")
 
+    try:
+      with open(IMPROV_BLE_CALLBACK_URL_FILE, "x") as f:
+        f.write(self.pairing_url)
+    except:
+      logger.warning("Failed to write improv_ble redirect url", exc_info=True)
+
   @property
   def websocket_url(self) -> str:
     """The active WebSocket URL for this frame."""
@@ -66,9 +76,7 @@ class FlowClient:
   def pairing_url(self) -> str:
     return f"http{'s' if FLOW_SECURE else ''}://{FLOW_DOMAIN}/?key={FLOW_STORE.key}"
 
-  def register(
-    self, msg_type: str, callback: FlowListener
-  ) -> Callable[[], None]:
+  def register(self, msg_type: str, callback: FlowListener) -> Callable[[], None]:
     self._registered_listeners[msg_type] = callback
     logger.info(f"New flow registered: {msg_type}")
 
@@ -150,7 +158,9 @@ class FlowClient:
   ) -> None:
     return await FLOW_CLIENT.send_json({"type": message_type, **(fields or {})})
 
-  async def send_json_request_now(self, payload: Mapping[str, Any]) -> Mapping[str, Any]:
+  async def send_json_request_now(
+    self, payload: Mapping[str, Any]
+  ) -> Mapping[str, Any]:
     """Send a JSON payload over the active WebSocket and await a response."""
     if self._connection is None or not self.flow_connected.is_set():
       raise ConnectionError("WebSocket is not connected")
@@ -206,11 +216,15 @@ class FlowClient:
       logger.info("Phone Connected")
       self.phone_connected.set()
       LOOP.create_task(self.send_message("device_already_connected"))
+      if not FLOW_STORE.phone_has_connected:
+        FLOW_STORE.phone_has_connected = True
       return
 
     if msg_type == "phone_already_connected":
       logger.info("Phone Connected")
       self.phone_connected.set()
+      if not FLOW_STORE.phone_has_connected:
+        FLOW_STORE.phone_has_connected = True
       return
 
     if msg_type == "phone_disconnected":
