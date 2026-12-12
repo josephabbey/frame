@@ -9,13 +9,13 @@ from frame.data import (
   WeatherAPI,
   WeatherCondition,
 )
-from frame.web.client import WebClient
+from frame.web.client import WEB_CLIENT
 
 BASE_URL = "https://api.open-meteo.com/v1/forecast"
 
 
 @dataclass(slots=True, kw_only=True)
-class OpenMeteoWeatherAPI(WebClient, WeatherAPI):
+class OpenMeteoWeatherAPI(WeatherAPI):
   def _map_condition(self, wmo_code: int) -> WeatherCondition:
     """Maps WMO Weather interpretation codes to WeatherCondition enum."""
     if wmo_code == 0:
@@ -51,7 +51,7 @@ class OpenMeteoWeatherAPI(WebClient, WeatherAPI):
     }
 
     # Uses the inherited request method from Client
-    data = await self.request_json("GET", BASE_URL, params=params)
+    data = await WEB_CLIENT.request_json("GET", BASE_URL, params=params)
 
     # Parse current weather
     current_data = data.get("current", {})

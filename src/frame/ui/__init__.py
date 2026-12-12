@@ -55,6 +55,8 @@ from .color import (
   SchemeColor,
 )
 from .element import Element
+from .fonts import MATERIAL_SYMBOLS_FONT, font_candidates, load_font, set_variable_axes
+from .icon import Icon
 from .image import Image, ImageFit, ImageSource
 from .layout import (
   Alignment,
@@ -123,6 +125,7 @@ __all__ = [
   "INVERSE_SURFACE",
   "M3_SPACING",
   "MATERIAL_3_TYPE_SCALE",
+  "MATERIAL_SYMBOLS_FONT",
   "ON_ERROR",
   "ON_ERROR_CONTAINER",
   "ON_PRIMARY",
@@ -206,6 +209,7 @@ __all__ = [
   "Column",
   "Element",
   "HexColor",
+  "Icon",
   "Image",
   "ImageFit",
   "ImageSource",
@@ -228,5 +232,8 @@ __all__ = [
   "TypeStyle",
   "TypographyRole",
   "VerticalAlign",
+  "font_candidates",
+  "load_font",
   "render",
+  "set_variable_axes",
 ]

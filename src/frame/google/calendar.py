@@ -4,6 +4,7 @@ import asyncio
 from collections.abc import Mapping, Sequence
 from datetime import UTC, datetime
 from typing import Any
+from urllib.parse import quote
 
 from frame.data.calendar import Calendar, CalendarAPI, CalendarEvent
 
@@ -17,6 +18,13 @@ ALL_SCOPES.update(SCOPES)
 
 def _timestamp(value: str) -> datetime:
   return datetime.fromisoformat(value)
+
+
+def _rfc3339(value: datetime) -> str:
+  """Google requires an RFC 3339 offset on query boundaries."""
+  if value.tzinfo is None or value.utcoffset() is None:
+    value = value.replace(tzinfo=UTC)
+  return value.isoformat()
 
 
 def _event_time(value: Mapping[str, Any]) -> tuple[datetime, bool]:
@@ -48,13 +56,14 @@ class GoogleCalendarAPI(CalendarAPI):
     calendar_ids: Sequence[str] | None = None,
   ) -> Sequence[CalendarEvent]:
     ids = calendar_ids or ("primary",)
+
     async def fetch(calendar_id: str) -> tuple[CalendarEvent, ...]:
       payload = await GOOGLE_CLIENT.request_json(
         "GET",
-        f"{BASE_URL}/calendars/{calendar_id}/events",
+        f"{BASE_URL}/calendars/{quote(calendar_id, safe='')}/events",
         params={
-          "timeMin": starts_at.isoformat(),
-          "timeMax": ends_at.isoformat(),
+          "timeMin": _rfc3339(starts_at),
+          "timeMax": _rfc3339(ends_at),
           "singleEvents": "true",
           "orderBy": "startTime",
         },

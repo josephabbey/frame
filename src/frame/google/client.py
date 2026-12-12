@@ -6,14 +6,14 @@ from typing import Any
 
 from frame.web import AuthorizedWebClient, NotAuthenticated
 
+from .store import GOOGLE_STORE
+
 
 @dataclass(slots=True, kw_only=True)
 class GoogleClient(AuthorizedWebClient):
   """Base client that adds an OAuth bearer token to Google requests."""
 
   def authorization_headers(self) -> dict[str, str]:
-    from .store import GOOGLE_STORE
-
     if GOOGLE_STORE.token:
       return {"Authorization": f"Bearer {GOOGLE_STORE.token.access_token}"}
     raise NotAuthenticated()

@@ -1,14 +1,11 @@
 from collections.abc import Mapping
 from dataclasses import dataclass
 from enum import StrEnum
-from pathlib import Path
-from typing import cast
-
-from PIL import ImageFont
 
 from .color import Color, ColorValue
 from .drawing import Drawing
 from .element import Element
+from .fonts import load_font
 from .typography import MATERIAL_3_TYPE_SCALE, TypeStyle, TypographyRole
 
 
@@ -22,58 +19,6 @@ class VerticalAlign(StrEnum):
   TOP = "top"
   MIDDLE = "middle"
   BOTTOM = "bottom"
-
-
-def _font_candidates(weight: int) -> list[Path]:
-  face = "Bold" if weight >= 600 else "Medium" if weight >= 500 else "Regular"
-  name = f"Roboto-{face}.ttf"
-  roots = [
-    Path.home() / ".fonts",
-    Path.home() / ".local/share/fonts",
-    Path("/usr/share/fonts/truetype/roboto"),
-    Path("/usr/share/fonts/truetype/dejavu"),
-    Path("/usr/share/fonts/TTF"),
-    Path("/usr/share/fonts/dejavu"),
-    Path("/usr/share/fonts/noto"),
-  ]
-  candidates = [root / name for root in roots]
-  candidates.extend(
-    root / ("DejaVuSans-Bold.ttf" if weight >= 600 else "DejaVuSans.ttf")
-    for root in roots
-  )
-  return candidates
-
-
-def _load_font(path: str | None, size: int, weight: int) -> ImageFont.FreeTypeFont:
-  candidates = [Path(path).expanduser()] if path else _font_candidates(weight)
-  for candidate in candidates:
-    try:
-      return ImageFont.truetype(
-        str(candidate), size, layout_engine=ImageFont.Layout.RAQM
-      )
-    except OSError:
-      continue
-  return cast(ImageFont.FreeTypeFont, ImageFont.load_default(size=size))
-
-
-def _set_variable_weight(font: ImageFont.FreeTypeFont, weight: int) -> None:
-  """Set a variable font's wght axis when the chosen face provides one."""
-  get_axes = getattr(font, "get_variation_axes", None)
-  set_axes = getattr(font, "set_variation_by_axes", None)
-  if get_axes is None or set_axes is None:
-    return
-  try:
-    axes = get_axes()
-    values = [axis["default"] for axis in axes]
-    for index, axis in enumerate(axes):
-      name = axis["name"]
-      if isinstance(name, bytes):
-        name = name.decode(errors="ignore")
-      if str(name).lower() in {"weight", "wght"}:
-        values[index] = min(axis["maximum"], max(axis["minimum"], weight))
-    set_axes(values)
-  except OSError, TypeError, ValueError, KeyError:
-    return
 
 
 @dataclass(kw_only=True)
@@ -113,9 +58,7 @@ class Text(Element):
       font_path = self.bold_font
     else:
       font_path = self.font
-    face = _load_font(font_path, px_size, weight)
-    if self.font:
-      _set_variable_weight(face, weight)
+    face = load_font(px_size, weight, path=font_path)
     line_height = max(px_size, leading)
     ascent, descent = face.getmetrics()
     half_leading = max(0, line_height - ascent - descent) // 2

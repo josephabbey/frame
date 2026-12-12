@@ -12,12 +12,14 @@ async def render(
   supersample: int = 3,
   palette: list[tuple[int, int, int]] | None = None,
   dither: Image.Dither = Image.Dither.FLOYDSTEINBERG,
+  apply_pallete: bool = True,
 ) -> Image.Image:
-  """Render at elevated resolution, reduce cleanly, then map to Inky colors.
+  """Render at elevated resolution and optionally map to the Inky palette.
 
-  The returned RGB image is suitable for ``Inky.set_image``. Impression 7-color
-  panels support black, white, red, yellow, blue, green, and orange; ``palette``
-  can be supplied to match a particular panel/driver revision.
+  With ``apply_pallete=True``, the returned image is mapped to the Inky palette
+  and suitable for ``Inky.set_image``. Set it to false to get the unfiltered
+  RGB render. Impression 7-color panels support black, white, red, yellow, blue,
+  green, and orange; ``palette`` can match another panel or driver revision.
   """
   if width <= 0 or height <= 0:
     raise ValueError("width and height must be positive")
@@ -32,6 +34,9 @@ async def render(
   if scale > 1:
     canvas = canvas.resize((width, height), Image.Resampling.LANCZOS)
     photo_mask = photo_mask.resize((width, height), Image.Resampling.NEAREST)
+
+  if not apply_pallete:
+    return canvas
 
   if palette is None:
     palette = [

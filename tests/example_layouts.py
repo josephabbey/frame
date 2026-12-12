@@ -382,7 +382,7 @@ def readable_photos() -> list[Path]:
       with PILImage.open(path) as image:
         image.verify()
       photos.append(path)
-    except (OSError, ValueError):
+    except OSError, ValueError:
       continue
   return photos
 

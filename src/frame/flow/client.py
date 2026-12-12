@@ -62,7 +62,7 @@ class FlowClient:
     logger.debug(f"Pairing URL: {FLOW_STORE.key}")
 
     try:
-      with open(IMPROV_BLE_CALLBACK_URL_FILE, "x") as f:
+      with open(IMPROV_BLE_CALLBACK_URL_FILE, "w") as f:
         f.write(self.pairing_url)
     except:
       logger.warning("Failed to write improv_ble redirect url", exc_info=True)
