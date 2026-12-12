@@ -5,6 +5,7 @@ import dataclasses
 import logging
 from collections.abc import Mapping
 from datetime import datetime, timedelta
+from typing import Any
 from urllib.parse import urlencode
 
 from dacite import Config, from_dict
@@ -56,6 +57,16 @@ class GoogleAccountAPI(AccountAPI):
       return
     await self.exchange_code(code=code)
 
+  @staticmethod
+  def _extract_oauth_data(res: Any, label: str) -> Mapping:
+    status = res.get("status") if isinstance(res, Mapping) else None
+    if isinstance(status, int) and status >= 400:
+      raise RuntimeError(f"Google OAuth HTTP {status}: {res.get('data')!r}")
+    data = res.get("data") if isinstance(res, Mapping) else None
+    if not isinstance(data, Mapping):
+      raise TypeError(f"Invalid Google {label} response: {res!r}")
+    return data
+
   async def exchange_code(self, code: str):
     from .store import GOOGLE_STORE
 
@@ -75,9 +86,7 @@ class GoogleAccountAPI(AccountAPI):
       },
     )
 
-    data = res.get("data") if isinstance(res, Mapping) else None
-    if not isinstance(data, Mapping):
-      raise TypeError(f"Invalid Google token response: {res!r}")
+    data = self._extract_oauth_data(res, "token")
 
     GOOGLE_STORE.token = from_dict(
       OAuthToken,
@@ -113,9 +122,7 @@ class GoogleAccountAPI(AccountAPI):
         },
       }
     )
-    data = res.get("data") if isinstance(res, Mapping) else None
-    if not isinstance(data, Mapping):
-      raise TypeError(f"Invalid Google refresh response: {res!r}")
+    data = self._extract_oauth_data(res, "refresh")
     token = from_dict(
       OAuthToken,
       data,

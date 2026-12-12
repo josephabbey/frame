@@ -154,16 +154,43 @@ FLOW_CLIENT.register_request(
 )
 
 
+def _coerce_setting_value(expected_type: str, value: Any) -> Any:
+  if expected_type == "int":
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+      raise ValueError(f"Expected int value, got {value!r}")
+    if isinstance(value, float):
+      if not value.is_integer():
+        raise ValueError(f"Expected int value, got {value!r}")
+      return int(value)
+    return value
+  if expected_type == "float":
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+      raise ValueError(f"Expected float value, got {value!r}")
+    return float(value)
+  if expected_type == "str":
+    if not isinstance(value, str):
+      raise ValueError(f"Expected str value, got {value!r}")
+    return value
+  if expected_type == "bool":
+    if not isinstance(value, bool):
+      raise ValueError(f"Expected bool value, got {value!r}")
+    return value
+  return value
+
+
 def component_set(message: Mapping) -> dict[str, Any]:
-  component = registry.get(message.get("component"))
+  component_name = message.get("component")
+  component = registry.get(component_name) if isinstance(component_name, str) else None
   if component is None:
-    logger.warning("Unknown settings component: %r", message.get("component"))
-    return {}
+    logger.warning("Unknown settings component: %r", component_name)
+    raise ValueError(f"Unknown settings component: {component_name!r}")
   key = message.get("key")
-  if not isinstance(key, str):
+  details = component.static_details()
+  if not isinstance(key, str) or key not in details:
     logger.warning("Invalid settings key: %r", key)
-    return {}
-  component.set(key, message.get("value"))
+    raise ValueError(f"Invalid settings key: {key!r}")
+  value = _coerce_setting_value(details[key]["type"], message.get("value"))
+  component.set(key, value)
   return {}
 
 
