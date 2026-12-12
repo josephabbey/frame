@@ -1,3 +1,4 @@
+import asyncio
 from collections.abc import Sequence
 from dataclasses import dataclass, field
 from enum import StrEnum
@@ -84,6 +85,7 @@ class Stack(Element):
       if self.main_align == Alignment.END
       else 0
     )
+    draws = []
     for child, child_main in zip(self.children, sizes):
       child_cross = cross_size
       cross_offset = inset
@@ -96,10 +98,15 @@ class Stack(Element):
         elif self.cross_align == Alignment.END:
           cross_offset += cross_size - child_cross
       if vertical:
-        await child.draw(draw, x + cross_offset, y + cursor, child_cross, child_main)
+        draws.append(
+          child.draw(draw, x + cross_offset, y + cursor, child_cross, child_main)
+        )
       else:
-        await child.draw(draw, x + cursor, y + cross_offset, child_main, child_cross)
+        draws.append(
+          child.draw(draw, x + cursor, y + cross_offset, child_main, child_cross)
+        )
       cursor += child_main + gap
+    await asyncio.gather(*draws)
 
 
 @dataclass(kw_only=True)

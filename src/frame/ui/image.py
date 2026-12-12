@@ -1,3 +1,4 @@
+import asyncio
 from dataclasses import dataclass
 from enum import StrEnum
 from pathlib import Path
@@ -20,6 +21,37 @@ class ImageFit(StrEnum):
 ImageSource = str | Path | PILImage.Image
 
 
+def _fit_image(
+  image: PILImage.Image,
+  width: int,
+  height: int,
+  fit: ImageFit,
+  focal_point: tuple[float, float],
+  bgcolor: tuple[int, int, int],
+) -> PILImage.Image:
+  """Prepare an image for the render surface without touching the event loop."""
+  image = image.convert("RGB")
+  if fit == ImageFit.FILL:
+    return image.resize((width, height), PILImage.Resampling.LANCZOS)
+
+  factor = (
+    max(width / image.width, height / image.height)
+    if fit == ImageFit.COVER
+    else min(width / image.width, height / image.height)
+  )
+  size = (max(1, round(image.width * factor)), max(1, round(image.height * factor)))
+  resized = image.resize(size, PILImage.Resampling.LANCZOS)
+  if fit == ImageFit.COVER:
+    fx, fy = focal_point
+    left = round((resized.width - width) * min(1, max(0, fx)))
+    top = round((resized.height - height) * min(1, max(0, fy)))
+    return resized.crop((left, top, left + width, top + height))
+
+  fitted = PILImage.new("RGB", (width, height), bgcolor)
+  fitted.paste(resized, ((width - resized.width) // 2, (height - resized.height) // 2))
+  return fitted
+
+
 @dataclass(kw_only=True)
 class Image(Element):
   """Photograph element with contain/cover scaling and optional focal point."""
@@ -39,36 +71,20 @@ class Image(Element):
       if isinstance(self.source, Path)
       else await image_from_url(self.source)
     )
-    image = image.convert("RGB")
-    if self.fit == ImageFit.FILL:
-      fitted = image.resize((width, height), PILImage.Resampling.LANCZOS)
-    else:
-      factor = (
-        max(width / image.width, height / image.height)
-        if self.fit == ImageFit.COVER
-        else min(width / image.width, height / image.height)
-      )
-      size = (
-        max(1, round(image.width * factor)),
-        max(1, round(image.height * factor)),
-      )
-      resized = image.resize(size, PILImage.Resampling.LANCZOS)
-      if self.fit == ImageFit.COVER:
-        fx, fy = self.focal_point
-        left = round((resized.width - width) * min(1, max(0, fx)))
-        top = round((resized.height - height) * min(1, max(0, fy)))
-        fitted = resized.crop((left, top, left + width, top + height))
-      else:
-        fitted = PILImage.new("RGB", (width, height), self.bgcolor(self.scheme))
-        fitted.paste(
-          resized,
-          ((width - resized.width) // 2, (height - resized.height) // 2),
-        )
-    mask = (
-      shape_mask((width, height), self.shape, scale=draw.frame_scale)
-      if self.shape
-      else None
+    fitted = await asyncio.to_thread(
+      _fit_image,
+      image,
+      width,
+      height,
+      self.fit,
+      self.focal_point,
+      self.bgcolor(self.scheme),
     )
+    mask = None
+    if self.shape:
+      mask = await asyncio.to_thread(
+        shape_mask, (width, height), self.shape, scale=draw.frame_scale
+      )
     draw._image.paste(fitted, (x, y), mask)
     if draw.photo_mask is not None:
       if mask is not None:

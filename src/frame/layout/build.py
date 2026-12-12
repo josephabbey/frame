@@ -56,87 +56,87 @@ class LAYOUTS(Enum):
 
 
 async def build_layout() -> Element:
-  layout = weather_week_layout(
-    default_scheme,
-    today=date.today(),
-    weather=await TODO_WEATHER_API.get_weather(
-      Location(
-        name="Home", longitude=51.501364, latitude=-0.1444703, timezone="Europe/London"
-      ),
-      days=7,
-    ),
-  )
-  return PaddingSides(
-    child=layout,
-    scheme=default_scheme,
-    inset_left=LAYOUT_SETTINGS.inset_left,
-    inset_top=LAYOUT_SETTINGS.inset_top,
-    inset_right=LAYOUT_SETTINGS.inset_right,
-    inset_bottom=LAYOUT_SETTINGS.inset_bottom,
-  )
-
-  layout = weather_today_layout(
-    default_scheme,
-    today=date.today(),
-    weather=await TODO_WEATHER_API.get_weather(
-      Location(
-        name="Home", longitude=51.501364, latitude=-0.1444703, timezone="Europe/London"
-      ),
-      days=1,
-    ),
-  )
-  return PaddingSides(
-    child=layout,
-    scheme=default_scheme,
-    inset_left=LAYOUT_SETTINGS.inset_left,
-    inset_top=LAYOUT_SETTINGS.inset_top,
-    inset_right=LAYOUT_SETTINGS.inset_right,
-    inset_bottom=LAYOUT_SETTINGS.inset_bottom,
-  )
-
-  layout = tasks_layout(
-    default_scheme,
-    task_lists=await TODO_TASKS_API.list_task_lists(),
-    tasks=await TODO_TASKS_API.list_tasks(),
-  )
-  return PaddingSides(
-    child=layout,
-    scheme=default_scheme,
-    inset_left=LAYOUT_SETTINGS.inset_left,
-    inset_top=LAYOUT_SETTINGS.inset_top,
-    inset_right=LAYOUT_SETTINGS.inset_right,
-    inset_bottom=LAYOUT_SETTINGS.inset_bottom,
-  )
-
-  week_start = date.today() - timedelta(days=date.today().weekday())
-  calendars = [
-    *filter(
-      lambda x: x.id in ["..."],
-      await TODO_CALENDAR_API.list_calendars(),
-    )
-  ]
-  layout = calendar_layout(
-    default_scheme,
-    week_start=week_start,
-    calendars=calendars,
-    events=await TODO_CALENDAR_API.list_events(
-      datetime.combine(week_start, datetime.min.time(), tzinfo=UTC),
-      datetime.combine(week_start + timedelta(days=7), datetime.min.time(), tzinfo=UTC),
-      calendar_ids=[calendar.id for calendar in calendars],
-    ),
-    start_time=time(hour=6),
-    end_time=time(hour=23),
-    now=datetime.now(),
-    color_overrides={"...": "#0000ff"},
-  )
-  return PaddingSides(
-    child=layout,
-    scheme=default_scheme,
-    inset_left=LAYOUT_SETTINGS.inset_left,
-    inset_top=LAYOUT_SETTINGS.inset_top,
-    inset_right=LAYOUT_SETTINGS.inset_right,
-    inset_bottom=LAYOUT_SETTINGS.inset_bottom,
-  )
+  #   layout = weather_week_layout(
+  #     default_scheme,
+  #     today=date.today(),
+  #     weather=await TODO_WEATHER_API.get_weather(
+  #       Location(
+  #         name="Home", longitude=51.501364, latitude=-0.1444703, timezone="Europe/London"
+  #       ),
+  #       days=7,
+  #     ),
+  #   )
+  #   return PaddingSides(
+  #     child=layout,
+  #     scheme=default_scheme,
+  #     inset_left=LAYOUT_SETTINGS.inset_left,
+  #     inset_top=LAYOUT_SETTINGS.inset_top,
+  #     inset_right=LAYOUT_SETTINGS.inset_right,
+  #     inset_bottom=LAYOUT_SETTINGS.inset_bottom,
+  #   )
+  #
+  #   layout = weather_today_layout(
+  #     default_scheme,
+  #     today=date.today(),
+  #     weather=await TODO_WEATHER_API.get_weather(
+  #       Location(
+  #         name="Home", longitude=51.501364, latitude=-0.1444703, timezone="Europe/London"
+  #       ),
+  #       days=1,
+  #     ),
+  #   )
+  #   return PaddingSides(
+  #     child=layout,
+  #     scheme=default_scheme,
+  #     inset_left=LAYOUT_SETTINGS.inset_left,
+  #     inset_top=LAYOUT_SETTINGS.inset_top,
+  #     inset_right=LAYOUT_SETTINGS.inset_right,
+  #     inset_bottom=LAYOUT_SETTINGS.inset_bottom,
+  #   )
+  #
+  #   layout = tasks_layout(
+  #     default_scheme,
+  #     task_lists=await TODO_TASKS_API.list_task_lists(),
+  #     tasks=await TODO_TASKS_API.list_tasks(),
+  #   )
+  #   return PaddingSides(
+  #     child=layout,
+  #     scheme=default_scheme,
+  #     inset_left=LAYOUT_SETTINGS.inset_left,
+  #     inset_top=LAYOUT_SETTINGS.inset_top,
+  #     inset_right=LAYOUT_SETTINGS.inset_right,
+  #     inset_bottom=LAYOUT_SETTINGS.inset_bottom,
+  #   )
+  #
+  #   week_start = date.today() - timedelta(days=date.today().weekday())
+  #   calendars = [
+  #     *filter(
+  #       lambda x: x.id in ["..."],
+  #       await TODO_CALENDAR_API.list_calendars(),
+  #     )
+  #   ]
+  #   layout = calendar_layout(
+  #     default_scheme,
+  #     week_start=week_start,
+  #     calendars=calendars,
+  #     events=await TODO_CALENDAR_API.list_events(
+  #       datetime.combine(week_start, datetime.min.time(), tzinfo=UTC),
+  #       datetime.combine(week_start + timedelta(days=7), datetime.min.time(), tzinfo=UTC),
+  #       calendar_ids=[calendar.id for calendar in calendars],
+  #     ),
+  #     start_time=time(hour=6),
+  #     end_time=time(hour=23),
+  #     now=datetime.now(),
+  #     color_overrides={"...": "#0000ff"},
+  #   )
+  #   return PaddingSides(
+  #     child=layout,
+  #     scheme=default_scheme,
+  #     inset_left=LAYOUT_SETTINGS.inset_left,
+  #     inset_top=LAYOUT_SETTINGS.inset_top,
+  #     inset_right=LAYOUT_SETTINGS.inset_right,
+  #     inset_bottom=LAYOUT_SETTINGS.inset_bottom,
+  #   )
 
   if not await wifi_connected():
     layout = wifi_layout(default_scheme)
