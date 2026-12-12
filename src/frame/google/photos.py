@@ -4,6 +4,8 @@ import asyncio
 from collections.abc import Mapping, Sequence
 from typing import Any
 
+from frame.cache import DATA_CACHE
+from frame.cache.data import provider_cache_key
 from frame.data.photos import Photo, PhotoAlbum, PhotosAPI
 from frame.flow import FLOW_CLIENT
 from frame.utils import timestamp
@@ -23,9 +25,6 @@ _WRITE_LOCK = asyncio.Lock()
 class GooglePhotosAPI(PhotosAPI):
   """Read app-created albums and import Picker selections into one album."""
 
-  def __init__(self) -> None:
-    self._write_lock = _WRITE_LOCK
-
   async def create_album(self, name: str) -> str:
     payload = await GOOGLE_CLIENT.request_json(
       "POST",
@@ -33,6 +32,7 @@ class GooglePhotosAPI(PhotosAPI):
       json={"album": {"title": name}},
     )
     album_id = str(payload["id"])
+    await DATA_CACHE.invalidate_prefix("google.photos:")
     return album_id
 
   async def import_picked_items(
@@ -78,7 +78,7 @@ class GooglePhotosAPI(PhotosAPI):
       filename = str(media_file.get("filename") or f"{item.get('id', 'photo')}.jpg")
       return upload_token.decode("utf-8").strip(), filename
 
-    async with self._write_lock:
+    async with _WRITE_LOCK:
       if album_id is None:
         album_id = await self.create_album(album_title)
 
@@ -94,38 +94,48 @@ class GooglePhotosAPI(PhotosAPI):
       upload_tokens = await asyncio.gather(*(bounded(item) for item in picked_photos))
 
       created_count = 0
-      for start in range(0, len(upload_tokens), 50):
-        batch = upload_tokens[start : start + 50]
-        result = await GOOGLE_CLIENT.request_json(
-          "POST",
-          f"{BASE_URL}/mediaItems:batchCreate",
-          json={
-            "albumId": album_id,
-            "newMediaItems": [
-              {"simpleMediaItem": {"uploadToken": token, "fileName": filename}}
-              for token, filename in batch
-            ],
-          },
-        )
-        outcomes = result.get("newMediaItemResults", [])
-        failures = [
-          outcome
-          for outcome in outcomes
-          if outcome.get("status", {}).get("code", 0) != 0
-          or not outcome.get("mediaItem")
-        ]
-        created_count += len(outcomes) - len(failures)
-        if failures:
-          messages = [
-            str(outcome.get("status", {}).get("message", "Unknown error"))
-            for outcome in failures
-          ]
-          raise RuntimeError(
-            f"Google Photos created {created_count} of {len(picked_photos)} "
-            f"picked photos: {'; '.join(messages)}"
+      try:
+        for start in range(0, len(upload_tokens), 50):
+          batch = upload_tokens[start : start + 50]
+          result = await GOOGLE_CLIENT.request_json(
+            "POST",
+            f"{BASE_URL}/mediaItems:batchCreate",
+            json={
+              "albumId": album_id,
+              "newMediaItems": [
+                {"simpleMediaItem": {"uploadToken": token, "fileName": filename}}
+                for token, filename in batch
+              ],
+            },
           )
+          outcomes = result.get("newMediaItemResults", [])
+          failures = [
+            outcome
+            for outcome in outcomes
+            if outcome.get("status", {}).get("code", 0) != 0
+            or not outcome.get("mediaItem")
+          ]
+          created_count += len(outcomes) - len(failures)
+          if failures:
+            messages = [
+              str(outcome.get("status", {}).get("message", "Unknown error"))
+              for outcome in failures
+            ]
+            raise RuntimeError(
+              f"Google Photos created {created_count} of {len(picked_photos)} "
+              f"picked photos: {'; '.join(messages)}"
+            )
+      finally:
+        if created_count > 0:
+          await DATA_CACHE.invalidate_prefix("google.photos:")
       return album_id, created_count
 
+  @DATA_CACHE.cached(
+    key=lambda self: provider_cache_key("google.photos", "list_albums"),
+    ttl=900.0,
+    stale_ttl=86400.0,
+    refresh_timeout=35.0,
+  )
   async def list_albums(self) -> Sequence[PhotoAlbum]:
     albums: list[PhotoAlbum] = []
     page_token: str | None = None
@@ -148,6 +158,14 @@ class GooglePhotosAPI(PhotosAPI):
       if not page_token:
         return albums
 
+  @DATA_CACHE.cached(
+    key=lambda self, *, album_id=None, limit=None: provider_cache_key(
+      "google.photos", "list_photos", album_id=album_id, limit=limit
+    ),
+    ttl=900.0,
+    stale_ttl=86400.0,
+    refresh_timeout=35.0,
+  )
   async def list_photos(
     self, *, album_id: str | None = None, limit: int | None = None
   ) -> Sequence[Photo]:
@@ -176,6 +194,14 @@ class GooglePhotosAPI(PhotosAPI):
       if not page_token:
         return photos
 
+  @DATA_CACHE.cached(
+    key=lambda self, album_id: provider_cache_key(
+      "google.photos", "get_album", album_id
+    ),
+    ttl=900.0,
+    stale_ttl=86400.0,
+    refresh_timeout=35.0,
+  )
   async def get_album(self, album_id: str) -> PhotoAlbum:
     payload = await GOOGLE_CLIENT.request_json("GET", f"{BASE_URL}/albums/{album_id}")
     return PhotoAlbum(
@@ -184,6 +210,14 @@ class GooglePhotosAPI(PhotosAPI):
       cover_photo_id=payload.get("coverPhotoMediaItemId"),
     )
 
+  @DATA_CACHE.cached(
+    key=lambda self, photo_id: provider_cache_key(
+      "google.photos", "get_photo", photo_id
+    ),
+    ttl=900.0,
+    stale_ttl=86400.0,
+    refresh_timeout=35.0,
+  )
   async def get_photo(self, photo_id: str) -> Photo:
     payload = await GOOGLE_CLIENT.request_json(
       "GET", f"{BASE_URL}/mediaItems/{photo_id}"

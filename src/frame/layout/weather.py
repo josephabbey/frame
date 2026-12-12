@@ -176,7 +176,7 @@ class WeatherToday(Card):
       precipitation = forecast.precipitation_probability
     content: list[Element] = [header, Spacer(scheme=self.scheme), conditions]
     sizes: list[int | None] = [56, None, 180]
-    weights = [0, 1, 0]
+    weights: list[float] = [0, 1, 0]
     if _is_wet(wet_condition, precipitation):
       label = (
         f"{precipitation}% chance of precipitation"

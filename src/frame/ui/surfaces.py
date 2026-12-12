@@ -1,3 +1,4 @@
+from collections.abc import Sequence
 from dataclasses import dataclass, field
 
 from PIL import Image as PILImage
@@ -49,7 +50,7 @@ class RoundedBox(Element):
 class Card(RoundedBox):
   bgcolor: Color = SURFACE_CONTAINER
   shape: Shape = SHAPE_MEDIUM
-  children: list[Element] = field(default_factory=list)
+  children: Sequence[Element] = field(default_factory=list)
   content_padding: int | SpacingToken = SPACE_200
 
   async def draw(self, draw: Drawing, x: int, y: int, width: int, height: int) -> None:

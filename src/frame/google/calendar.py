@@ -6,6 +6,8 @@ from datetime import UTC, datetime
 from typing import Any
 from urllib.parse import quote
 
+from frame.cache import DATA_CACHE
+from frame.cache.data import provider_cache_key
 from frame.data.calendar import Calendar, CalendarAPI, CalendarEvent
 
 from .account import ALL_SCOPES
@@ -34,6 +36,12 @@ def _event_time(value: Mapping[str, Any]) -> tuple[datetime, bool]:
 
 
 class GoogleCalendarAPI(CalendarAPI):
+  @DATA_CACHE.cached(
+    key=lambda self: provider_cache_key("google.calendar", "list_calendars"),
+    ttl=3600.0,
+    stale_ttl=86400.0,
+    refresh_timeout=35.0,
+  )
   async def list_calendars(self) -> Sequence[Calendar]:
     payload = await GOOGLE_CLIENT.request_json(
       "GET", f"{BASE_URL}/users/me/calendarList"
@@ -48,6 +56,18 @@ class GoogleCalendarAPI(CalendarAPI):
       for item in payload.get("items", [])
     )
 
+  @DATA_CACHE.cached(
+    key=lambda self, starts_at, ends_at, *, calendar_ids=None: provider_cache_key(
+      "google.calendar",
+      "list_events",
+      _rfc3339(starts_at),
+      _rfc3339(ends_at),
+      calendar_ids=sorted(calendar_ids) if calendar_ids is not None else None,
+    ),
+    ttl=300.0,
+    stale_ttl=86400.0,
+    refresh_timeout=35.0,
+  )
   async def list_events(
     self,
     starts_at: datetime,

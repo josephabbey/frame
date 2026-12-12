@@ -45,7 +45,7 @@ def _task_row(scheme: DynamicScheme, task: Task) -> Element:
     )
   ]
   sizes: list[int | None] = [None]
-  weights = [1]
+  weights: list[float] = [1]
   if task.due_at is not None:
     details.append(
       Text(
@@ -93,7 +93,7 @@ def _task_list_card(
   open_tasks = [task for task in tasks if task.status == TaskStatus.NEEDS_ACTION]
   completed_count = sum(task.status == TaskStatus.COMPLETED for task in tasks)
   visible = open_tasks[:max_tasks]
-  children: list[Element] = [
+  children: Sequence[Element] = [
     Text(
       scheme=scheme,
       text=task_list.name or "Tasks",
@@ -105,7 +105,7 @@ def _task_list_card(
     *(_task_row(scheme, task) for task in visible),
   ]
   main_sizes: list[int | None] = [30, 1, *([54] * len(visible))]
-  weights = [0] * len(children)
+  weights: list[float] = [0] * len(children)
 
   if len(open_tasks) > len(visible):
     children.append(
@@ -190,7 +190,7 @@ class TasksBoard(Card):
       Row(
         scheme=self.scheme,
         gap=SPACE_150,
-        weights=[1] * len(columns),
+        weights=[1.0] * len(columns),
         children=columns,
       )
     ]

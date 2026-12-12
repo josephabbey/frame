@@ -38,7 +38,9 @@ async def full_bleed(
   """A borderless photograph with a calm caption band below it."""
   # override scheme
   scheme = theme_from_image(
-    img=await image_from_url(photos[0].source_url)
+    img=await image_from_url(
+      photos[0].source_url,
+    )
   ).schemes.light
   return Column(
     scheme=scheme,

@@ -1,3 +1,5 @@
+from collections.abc import Sequence
+
 from PIL import Image
 
 from .drawing import Drawing
@@ -10,7 +12,7 @@ async def render(
   height: int,
   *,
   supersample: int = 3,
-  palette: list[tuple[int, int, int]] | None = None,
+  palette: Sequence[tuple[int, int, int]] | None = None,
   dither: Image.Dither = Image.Dither.FLOYDSTEINBERG,
   apply_pallete: bool = True,
 ) -> Image.Image:

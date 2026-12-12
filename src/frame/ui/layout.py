@@ -1,3 +1,4 @@
+from collections.abc import Sequence
 from dataclasses import dataclass, field
 from enum import StrEnum
 
@@ -32,7 +33,7 @@ class Spacer(Element):
 class Stack(Element):
   """Lay children out on one axis, distributing remaining space by weight."""
 
-  children: list[Element] = field(default_factory=list)
+  children: Sequence[Element] = field(default_factory=list)
   axis: Axis = Axis.VERTICAL
   gap: int | SpacingToken = SPACE_0
   padding: int | SpacingToken = SPACE_0

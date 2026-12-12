@@ -1,6 +1,8 @@
 from dataclasses import dataclass
 from datetime import date, datetime
 
+from frame.cache import DATA_CACHE
+from frame.cache.data import provider_cache_key
 from frame.data import (
   CurrentWeather,
   DailyForecast,
@@ -34,6 +36,20 @@ class OpenMeteoWeatherAPI(WeatherAPI):
       return WeatherCondition.THUNDERSTORM
     return WeatherCondition.UNKNOWN
 
+  @DATA_CACHE.cached(
+    key=lambda self, location, *, days=5: provider_cache_key(
+      "openmeteo.weather",
+      "get_weather",
+      location.name,
+      location.latitude,
+      location.longitude,
+      location.timezone,
+      days=days,
+    ),
+    ttl=900.0,
+    stale_ttl=86400.0,
+    refresh_timeout=35.0,
+  )
   async def get_weather(self, location: Location, *, days: int = 5) -> Weather:
     params = {
       "latitude": str(location.latitude),

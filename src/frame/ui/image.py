@@ -4,7 +4,7 @@ from pathlib import Path
 
 from PIL import Image as PILImage
 
-from frame.utils.image import image_from_url
+from frame.utils.image import image_from_path, image_from_url
 
 from .drawing import Drawing
 from .element import Element
@@ -35,7 +35,7 @@ class Image(Element):
     image = (
       self.source.copy()
       if isinstance(self.source, PILImage.Image)
-      else PILImage.open(self.source)
+      else await image_from_path(self.source)
       if isinstance(self.source, Path)
       else await image_from_url(self.source)
     )

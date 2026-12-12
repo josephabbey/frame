@@ -14,6 +14,7 @@ The source photo can be any Pillow-supported image. Output PNGs are written to
 
 import argparse
 import asyncio
+from collections.abc import Sequence
 from pathlib import Path
 
 from material_color_utilities import Variant, theme_from_image
@@ -53,7 +54,7 @@ def scheme_for(photo: Path):
   return theme_from_image(image, variant=Variant.EXPRESSIVE).schemes.light
 
 
-def full_bleed(photos: list[Path], scheme):
+def full_bleed(photos: Sequence[Path], scheme):
   """A borderless photograph with a calm caption band below it."""
   return Column(
     scheme=scheme,
@@ -90,7 +91,7 @@ def full_bleed(photos: list[Path], scheme):
   )
 
 
-def gallery_triptych(photos: list[Path], scheme):
+def gallery_triptych(photos: Sequence[Path], scheme):
   """A large hero crop balanced by two smaller portrait crops."""
   return Column(
     scheme=scheme,
@@ -138,7 +139,7 @@ def gallery_triptych(photos: list[Path], scheme):
   )
 
 
-def editorial(photos: list[Path], scheme):
+def editorial(photos: Sequence[Path], scheme):
   """A generous image with an expressive date and caption column."""
   return Row(
     scheme=scheme,
@@ -183,7 +184,7 @@ def editorial(photos: list[Path], scheme):
   )
 
 
-def side_by_side(photos: list[Path], scheme):
+def side_by_side(photos: Sequence[Path], scheme):
   """A quiet split composition with a photo and a bold color panel."""
   return Row(
     scheme=scheme,
@@ -225,7 +226,7 @@ def side_by_side(photos: list[Path], scheme):
   )
 
 
-def memory_grid(photos: list[Path], scheme):
+def memory_grid(photos: Sequence[Path], scheme):
   """A four-photo grid with a simple title bar."""
   return Column(
     scheme=scheme,
@@ -300,7 +301,7 @@ def memory_grid(photos: list[Path], scheme):
   )
 
 
-def daily_digest(photos: list[Path], scheme):
+def daily_digest(photos: Sequence[Path], scheme):
   """A compact photo-led dashboard with a small supporting image."""
   return Row(
     scheme=scheme,
